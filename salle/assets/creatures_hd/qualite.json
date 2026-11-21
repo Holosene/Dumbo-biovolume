@@ -1668,5 +1668,10 @@
   "px": 780,
   "utile": 780,
   "nettete": 0.992
+ },
+ "crevette_translucide": {
+  "px": 760,
+  "utile": 760,
+  "nettete": 0.922
  }
 }

@@ -148,6 +148,8 @@ const ESPECES = [
   { name: 'calmar_rond_rouge', h: 4.5, v: 0.15, relief: 0.3, murs: MURS },
   // petit calmar de verre ovale transparent, glande orange et yeux brillants, récolté dans la plongée v7YMysRpJzc le 18/11 : 23 s propres
   { name: 'calmar_verre_ovale', h: 4.5, v: 0.15, relief: 0.3, murs: MURS },
+  // crevette translucide à cœur orange, récoltée dans la plongée qkBGyVSVmL8 le 18/11 : 35,5 s propres (coupée avant qu'elle ne devienne floue)
+  { name: 'crevette_translucide', h: 4.0, v: 0.15, relief: 0.3, murs: MURS },
   // refaite le 15/11 depuis la plongée entière : 29 s propres (avant : 3 s)
   { name: 'meduse_ombrelle_lilas', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'meduse_bleue', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
