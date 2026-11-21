@@ -35,8 +35,6 @@ const traversee = (u0, u1, y, near = 1.0) => [[u0, y, 3.2], [u0 + (u1 - u0) * 0.
 const MURS = ['gauche', 'droite', 'fond'];
 const ESPECES = [
   // ---- très grands : presque toute la hauteur des écrans
-  { name: 'siphonophore_bleu', h: 8.3, v: 0.1, relief: 0.2, murs: MURS, grand: true },
-  { name: 'calmar_geant_pale', h: 7.9, v: 0.06, relief: 0.35, murs: MURS, grand: true },
   // Requin griset (Hexanchus griseus, jusqu'à ~5 m), filmé par le ROV SuBastian à 900 m.
   // Filmé en diagonale (tête en bas à gauche, ~33°) : redressé à l'horizontale (rot), plus grand, et il TRAVERSE
   // le mur à sa vitesse de nage, tête la première (nage : vrai nageur ; dir -1 : sa tête est à gauche dans la vidéo).
@@ -75,7 +73,6 @@ const ESPECES = [
   { name: 'calmar_bras_long_b', h: 4.9, v: 0.35, relief: 0.25, murs: ['gauche', 'droite'], grand: true },
   { name: 'cirrate_rouge_long', h: 3.8, v: 0.06, relief: 0.3, murs: MURS },
   { name: 'calmar_transparent_long_a', h: 3.5, v: 0.15, relief: 0.2, murs: MURS },
-  { name: 'calmar_transparent_long_b', h: 3.5, v: 0.15, relief: 0.2, murs: MURS },
   { name: 'araignee_mer', h: 4.5, v: 0.05, relief: 0.3, murs: MURS },
   // nouvelles (lot SAM 2, plans « pélagiques » de nos vidéos ; espèce à identifier sur l'aperçu) : ignorées tant que pas prêtes
   { name: 'nouvelle_01', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
@@ -83,7 +80,6 @@ const ESPECES = [
   { name: 'nouvelle_03', h: 5.5, v: 0.07, relief: 0.25, murs: MURS, grand: true },
   { name: 'nouvelle_04', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   { name: 'nouvelle_05', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
-  { name: 'nouvelle_06', h: 5.5, v: 0.07, relief: 0.25, murs: MURS, grand: true },
   { name: 'nouvelle_07', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   { name: 'nouvelle_08', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   { name: 'nouvelle_09', h: 5.5, v: 0.07, relief: 0.25, murs: MURS, grand: true },
@@ -91,13 +87,11 @@ const ESPECES = [
   // nouvelle_11 retirée : détourage raté sur ses tentacules très fins (traits blancs), pas réparable
   { name: 'nouvelle_12', h: 5.5, v: 0.07, relief: 0.25, murs: MURS, grand: true },
   { name: 'nouvelle_13', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
-  { name: 'nouvelle_14', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   { name: 'nouvelle_15', h: 5.5, v: 0.07, relief: 0.25, murs: MURS, grand: true },
   { name: 'nouvelle_16', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   // poulpe rouge à cloche bleue (celui de l'écran du milieu de la version d'origine), refait le 15/11 depuis la plongée
   // entière : deux passages propres de 16 s (avant/après le moment où ses bras sortent de l'image)
   { name: 'poulpe_cloche_a', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
-  { name: 'poulpe_cloche_b', h: 4.5, v: 0.07, relief: 0.25, murs: MURS },
   // 4K de l'ancien projet (disque T7, VideoMatting/final, déjà détourées) : lot sources-creatures/lot_t7.sh ; ignorées tant que pas prêtes
   // refaite le 18/11 depuis la plongée entière : 37.0 s propres
   { name: 'meduse_globe_rouge', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
@@ -122,7 +116,6 @@ const ESPECES = [
   { name: 'meduse_traine_b', h: 5.5, v: 0.05, relief: 0.3, murs: MURS, grand: true },
   { name: 'meduse_rouge_ronde', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'meduse_lilas', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
-  { name: 'ctenophore_irise', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'meduse_trompe', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'cydippe_bleue', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'poisson_blanc', h: 4.0, v: 0.15, relief: 0.3, murs: MURS },
@@ -142,7 +135,6 @@ const ESPECES = [
   // nouvelles espèces trouvées le 17/11 en cherchant les versions longues dans les plongées entières (16 à 26 s propres)
   { name: 'meduse_violette', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'hydromeduse_anneau', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
-  { name: 'gelatineux_filaments', h: 3.8, v: 0.05, relief: 0.25, murs: MURS },
   { name: 'poisson_lanterne', h: 4.0, v: 0.15, relief: 0.3, murs: MURS },
   // petit calmar rond rouge sombre à glande orange (type calmar de verre), récolté dans la plongée wtMX1Q3p_Ow le 18/11 : 45 s propres
   { name: 'calmar_rond_rouge', h: 4.5, v: 0.15, relief: 0.3, murs: MURS },
@@ -161,13 +153,11 @@ const ESPECES = [
   // refaite le 18/11 depuis la plongée entière : 15.1 s propres
   { name: 'chabot_bleu', h: 4.0, v: 0.15, relief: 0.3, murs: MURS },
   { name: 'requin_gris_b', h: 5.5, v: 0.35, relief: 0.3, murs: ['gauche', 'droite'], grand: true },
-  { name: 'calmar_beige', h: 4.0, v: 0.15, relief: 0.3, murs: MURS },
 ];
 // Fond « en suspens » (?fond=c) : de l'eau sous nos pieds. Des animaux passent SOUS la salle, vus de dessus à travers
 // le sol vitré. Seulement ceux qui se lisent vus d'en haut (formes rondes, sans dos ni ventre) ; aucun animal à dos
 // (requin…) n'a été filmé de dessus dans nos sources : ils restent sur les murs.
 const SOL = [
-  { name: 'siphonophore_bleu', h: 6.6, v: 0.1, relief: 0.2, murs: ['sol'], grand: true },
   { name: 'meduse_criniere', h: 5.3, k: 0.5, v: 0.05, relief: 0.25, murs: ['sol'], grand: true },
   { name: 'meduse_filaments', h: 4.5, v: 0.08, relief: 0.2, murs: ['sol'] },
   { name: 'cirrate_ombrelle', h: 3.8, v: 0.08, relief: 0.3, murs: ['sol'] },
