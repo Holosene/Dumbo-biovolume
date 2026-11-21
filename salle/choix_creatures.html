@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choisir les créatures</title>
+<style>
+  :root { --fond: #07111f; --carte: #0f2238; --texte: #dfe9f5; --doux: #8aa2bd; --rouge: #e5484d; --vert: #3fb27f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 15px/1.4 system-ui, -apple-system, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(7, 17, 31, .96); backdrop-filter: blur(6px);
+    padding: 14px 16px; border-bottom: 1px solid #1d3550; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+  h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  .aide { color: var(--doux); font-size: 13px; flex: 1 1 320px; }
+  .compte { font-weight: 600; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+  #envoie { background: var(--rouge); color: white; font-weight: 600; }
+  #envoie:disabled { background: #33485f; color: #8aa2bd; cursor: default; }
+  #vide { background: #1d3550; color: var(--texte); }
+  #etat { font-size: 13px; color: var(--vert); }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 16px; }
+  .carte { background: var(--carte); border-radius: 10px; overflow: hidden; cursor: pointer; border: 3px solid transparent;
+    position: relative; user-select: none; }
+  .carte canvas { display: block; width: 100%; aspect-ratio: 1; background: #0b2a4a; }
+  .nom { padding: 7px 9px; font-size: 13px; display: flex; justify-content: space-between; gap: 6px; }
+  .nom span:last-child { color: var(--doux); white-space: nowrap; }
+  .carte.choisie { border-color: var(--rouge); }
+  .carte.choisie::after { content: "À supprimer"; position: absolute; top: 8px; left: 8px; background: var(--rouge); color: white;
+    font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+  .carte.choisie canvas { opacity: .55; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Choisir les créatures à supprimer</h1>
+  <div class="aide">Toutes les créatures visibles dans la salle, en mouvement. Clique sur celles qui sont mauvaises (un deuxième clic annule), puis « Envoyer ».</div>
+  <span class="compte" id="compte">0 choisie</span>
+  <button id="vide">Tout désélectionner</button>
+  <button id="envoie" disabled>Envoyer la sélection</button>
+  <span id="etat"></span>
+</header>
+<main id="grille"></main>
+<script type="module">
+const non = (r) => (r.ok ? r.json() : null);
+const [src, PLAGES, MAUV] = await Promise.all([
+  fetch('src/creatures.js', { cache: 'no-store' }).then((r) => r.text()),
+  fetch('assets/plages_creatures.json', { cache: 'no-store' }).then(non, () => null).then((x) => x ?? {}),
+  fetch('assets/creatures_mauvaises.json', { cache: 'no-store' }).then(non, () => null),
+]);
+// mêmes créatures que la salle : listes ESPECES (murs) et SOL de src/creatures.js
+const bloc = src.slice(src.indexOf('const ESPECES'), src.indexOf('// Peuplement'));
+const noms = [...new Set([...bloc.matchAll(/^\s*\{ name: '([a-z0-9_]+)'/gm)].map((m) => m[1]))];
+const plageBonne = (m, N) => {          // même règle que la salle
+  const mal = new Set([...(m.vous ?? []), ...(m.auto ?? [])]); let best = null, d0 = null;
+  for (let i = 0; i <= N; i++) {
+    if (i < N && !mal.has(i)) { if (d0 === null) d0 = i; }
+    else if (d0 !== null) { if (!best || i - d0 > best[1] - best[0] + 1) best = [d0, i - 1]; d0 = null; }
+  }
+  return best;
+};
+const fiches = (await Promise.all(noms.map(async (n) => {
+  if (PLAGES[n] === null && !MAUV?.[n]) return null;
+  const info = await fetch(`assets/creatures_hd/${n}.json`, { cache: 'no-store' }).then(non, () => null);
+  if (!info || info.coupe) return null;
+  const N = info.images ?? 300, pl = MAUV?.[n] ? plageBonne(MAUV[n], N) : PLAGES[n];
+  if (pl === null) return null;
+  const d0 = pl ? pl[0] : 0, d1 = Math.min(pl ? pl[1] + 1 : N, N);
+  if (d1 - d0 < 90) return null;
+  return { n, info, d0, d1 };
+}))).filter(Boolean);
+
+let choix = new Set();
+try { choix = new Set(JSON.parse(localStorage.getItem('choix_creatures') ?? '[]')); } catch (e) {}
+const garde = () => { try { localStorage.setItem('choix_creatures', JSON.stringify([...choix])); } catch (e) {} };
+const maj = () => {
+  const k = [...choix].filter((n) => fiches.some((f) => f.n === n)).length;
+  document.getElementById('compte').textContent = `${k} choisie${k > 1 ? 's' : ''} sur ${fiches.length}`;
+  document.getElementById('envoie').disabled = k === 0;
+};
+
+const grille = document.getElementById('grille'), C = 220;
+const visibles = new Set();
+for (const f of fiches) {
+  const carte = document.createElement('div'); carte.className = 'carte' + (choix.has(f.n) ? ' choisie' : '');
+  const cv = document.createElement('canvas'); cv.width = C; cv.height = C;
+  const nom = document.createElement('div'); nom.className = 'nom';
+  nom.innerHTML = `<span>${f.n.replaceAll('_', ' ')}</span><span>${Math.round((f.d1 - f.d0) / 30)} s</span>`;
+  carte.append(cv, nom); grille.append(carte);
+  carte.onclick = () => { choix.has(f.n) ? choix.delete(f.n) : choix.add(f.n); carte.classList.toggle('choisie'); garde(); maj(); };
+  const pile = f.info.pile ?? 2;
+  f.video = Object.assign(document.createElement('video'), { src: `assets/creatures_hd/${f.n}.${pile === 3 ? 'mp4' : 'webm'}`, muted: true, playsInline: true, preload: 'none' });
+  f.video.addEventListener('loadedmetadata', () => { f.video.currentTime = f.d0 / 30; });
+  f.video.addEventListener('timeupdate', () => { if (f.video.currentTime >= f.d1 / 30 - 0.05) f.video.currentTime = f.d0 / 30; });   // toujours vers l'avant
+  f.cv = cv; f.ctx = cv.getContext('2d', { willReadFrequently: true }); f.pile = pile;
+  const t = document.createElement('canvas'); t.width = C; t.height = C; f.tmp = t.getContext('2d', { willReadFrequently: true });
+  f.carte = carte;
+}
+maj();
+
+// seules les créatures à l'écran sont lues (sinon une centaine de vidéos à la fois)
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  const f = fiches.find((x) => x.carte === e.target);
+  if (e.isIntersecting) { visibles.add(f); f.video.preload = 'auto'; f.video.play().catch(() => {}); }
+  else { visibles.delete(f); f.video.pause(); }
+}), { rootMargin: '200px' });
+fiches.forEach((f) => io.observe(f.carte));
+
+// image : couleur posée sur le bleu de l'eau avec sa vraie transparence (vidéo empilée : couleur | transparence | relief)
+const dessine = () => {
+  for (const f of visibles) {
+    const v = f.video; if (v.readyState < 2) continue;
+    const W = v.videoWidth, H = v.videoHeight / (f.pile === 3 ? 3 : 2);
+    // recadrage sur l'animal : boîte de la transparence (lue en petit), qui ne fait que grandir pour rester stable
+    if (f.pile === 3) {
+      const k = 96 / Math.max(W, H), pw = Math.round(W * k), ph = Math.round(H * k);
+      f.mini ??= Object.assign(document.createElement('canvas'), { width: pw, height: ph }).getContext('2d', { willReadFrequently: true });
+      f.mini.drawImage(v, 0, H, W, H, 0, 0, pw, ph);
+      const m = f.mini.getImageData(0, 0, pw, ph).data; let x0 = pw, y0 = ph, x1 = -1, y1 = -1;
+      for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) if (m[(j * pw + i) * 4] > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+      if (x1 >= 0) {
+        const b = [x0 / k, y0 / k, (x1 + 1) / k, (y1 + 1) / k];
+        f.boite = f.boite ? [Math.min(f.boite[0], b[0]), Math.min(f.boite[1], b[1]), Math.max(f.boite[2], b[2]), Math.max(f.boite[3], b[3])] : b;
+      }
+    }
+    const [bx0, by0, bx1, by1] = f.boite ?? [0, 0, W, H];
+    const cx = (bx0 + bx1) / 2, cy = (by0 + by1) / 2, cote = Math.max(bx1 - bx0, by1 - by0) * 1.15 + 8;
+    const s = C / cote, x = C / 2 - cx * s, y = C / 2 - cy * s, w = W * s, h = H * s;
+    f.ctx.fillStyle = '#0b2a4a'; f.ctx.fillRect(0, 0, C, C);
+    f.ctx.drawImage(v, 0, 0, W, H, x, y, w, h);
+    const col = f.ctx.getImageData(0, 0, C, C);
+    if (f.pile === 3) {
+      f.tmp.fillStyle = '#000'; f.tmp.fillRect(0, 0, C, C); f.tmp.drawImage(v, 0, H, W, H, x, y, w, h);
+      const al = f.tmp.getImageData(0, 0, C, C).data, d = col.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const a = al[i] / 255;
+        d[i] = d[i] * a + 11 * (1 - a); d[i + 1] = d[i + 1] * a + 42 * (1 - a); d[i + 2] = d[i + 2] * a + 74 * (1 - a);
+      }
+      f.ctx.putImageData(col, 0, 0);
+    }
+  }
+  requestAnimationFrame(dessine);
+};
+requestAnimationFrame(dessine);
+
+document.getElementById('vide').onclick = () => { choix.clear(); garde(); document.querySelectorAll('.choisie').forEach((c) => c.classList.remove('choisie')); maj(); };
+document.getElementById('envoie').onclick = async () => {
+  const etat = document.getElementById('etat'), liste = [...choix].filter((n) => fiches.some((f) => f.n === n)).sort();
+  etat.style.color = ''; etat.textContent = 'Envoi…';
+  try {
+    const r = await fetch('/enregistre-suppression', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(liste) });
+    if (!r.ok) throw new Error(r.status);
+    etat.textContent = `Envoyé : ${liste.length} créature${liste.length > 1 ? 's' : ''}. Tu peux le dire à Claude.`;
+  } catch (e) {
+    etat.style.color = 'var(--rouge)'; etat.textContent = 'Envoi impossible : copie cette liste à Claude → ' + liste.join(', ');
+  }
+};
+</script>
+</body>
+</html>

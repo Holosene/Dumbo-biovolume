@@ -144,13 +144,15 @@ export async function addVisitors(scene, params, base = 'assets/visitors/') {
   const ordreP = Array.from({ length: infoPool.n }, (_, i) => i).filter((i) => !horsPool.has(i));   // ordre mélangé (fixe) : deux poses voisines ont des photos éloignées dans la vidéo
   const nPool = ordreP.length;
   for (let i = nPool - 1, r = 12345; i > 0; i--) { r = (r * 1103515245 + 12345) % 2147483648; const j = r % (i + 1); [ordreP[i], ordreP[j]] = [ordreP[j], ordreP[i]]; }
+  // NETTETÉ (21/11) : les WebP sont en gris (= max(r,g,b), seule valeur lue par le shader) et non plus en bleu : le WebP
+  // garde le gris en pleine résolution alors qu'il réduit la couleur de moitié, d'où les visiteurs pixellisés
   // TOUTES chargées dès l'ouverture, pendant la page d'accueil (WebP : 2,7 Mo au lieu de 28 Mo en PNG) : avant, chacune
   // se chargeait quand sa pose apparaissait, et en ligne les visiteurs arrivaient en retard, vides ou mal proportionnés
   const chargesPool = [];
   for (const i of ordreP) {
     chargesPool.push(new Promise((ok) => {
       const x = chargeur.load(`${PL}v_${String(i).padStart(4, '0')}.webp`, ok, undefined, ok);   // erreur : on n'attend pas plus
-      x.premultiplyAlpha = true; texPool[i] = x;
+      x.premultiplyAlpha = true; x.anisotropy = 8; texPool[i] = x;   // filtrage anisotrope : net même vu de biais ou de loin
     }));
   }
   const photo = (graine) => texPool[ordreP[graine % nPool]];
