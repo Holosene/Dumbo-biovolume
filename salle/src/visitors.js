@@ -159,17 +159,24 @@ export async function addVisitors(scene, params, base = 'assets/visitors/') {
   let graines = 0;
   const plan = new THREE.PlaneGeometry(1, 1);
   const TRANSP = Number(params.get('vtransp') ?? 0.38);   // opacité des visiteurs (demande, 12/11 : « blanc transparent », fondus dans la salle)
+  const SEUIL = (params.get('vseuil') ?? '0.22,0.55').split(',').map(Number);   // sous le 1er : invisible ; au-dessus du 2e : pleinement visible
   const creeFrame = (o) => {
     const t = (o.personne ?? 0) % tex.length, l = tex[t], img = nPool ? photo(graines++) : l[Math.floor((o.tranche / N) * l.length) % l.length];
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       // fondus dans la salle : éclairés par sa lumière (uCol : bleu des écrans + lueur des animaux proches, mise à jour
       // chaque image) et semi-transparents (les parties sombres plus encore) : la salle se voit à travers
-      uniforms: { map: { value: img }, uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) }, uTr: { value: TRANSP } },
+      uniforms: { map: { value: img }, uOp: { value: 0 }, uCol: { value: new THREE.Color(1, 1, 1) }, uTr: { value: TRANSP }, uS0: { value: SEUIL[0] }, uS1: { value: SEUIL[1] } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D map; uniform float uOp, uTr; uniform vec3 uCol; varying vec2 vUv;
-        void main(){ vec4 c = texture2D(map, vUv); vec3 rgb = c.rgb / max(c.a, 0.001); float b = max(rgb.r, max(rgb.g, rgb.b));
-          b = pow(clamp((b - 0.08) / 0.7, 0.0, 1.0), 1.1); float a = c.a * uOp * uTr * mix(0.45, 1.0, b); if (a < 0.004) discard;
+      // CLAIR SEUL (demande, 21/11) : seules les parties claires restent visibles, le sombre est à opacité ZÉRO
+      // (seuils ?vseuil=0.22,0.55). ADOUCI : chaque point est la moyenne d'un petit disque de 13 points (≈ 1,6 pixel
+      // de la photo), ce qui efface les carrés de la pixellisation sans flouter la silhouette
+      fragmentShader: `uniform sampler2D map; uniform float uOp, uTr, uS0, uS1; uniform vec3 uCol; varying vec2 vUv;
+        void main(){ vec2 px = 1.6 / vec2(textureSize(map, 0)); vec4 c = texture2D(map, vUv) * 0.2;
+          for (int i = 0; i < 12; i++) { float an = float(i) * 1.0472 + (i < 6 ? 0.0 : 0.5236); float r = i < 6 ? 0.5 : 1.0;
+            c += texture2D(map, vUv + vec2(cos(an), sin(an)) * px * r) * (i < 6 ? 0.08 : 0.0533); }
+          vec3 rgb = c.rgb / max(c.a, 0.001); float l = max(rgb.r, max(rgb.g, rgb.b));
+          float b = pow(clamp((l - 0.08) / 0.7, 0.0, 1.0), 1.1); float a = c.a * uOp * uTr * smoothstep(uS0, uS1, l); if (a < 0.004) discard;
           gl_FragColor = vec4(b * uCol, a); }`,
     });
     const m = new THREE.Mesh(plan, mat);
