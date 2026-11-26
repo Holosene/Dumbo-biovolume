@@ -19,7 +19,6 @@ The room and its visitors are Gaussian splats; the visitors cross it like a long
 | `index.html`, `salle/` | the room: scene, creatures, visitors, sound (`salle/src/`) |
 | `salle/blender/` | Blender scripts used to model and bake the room |
 | `salle/tools/` | media preparation scripts |
-| `original.html` | the first prototype, *Dispersed Volume* |
 
 ## Getting started
 

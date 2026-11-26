@@ -13,3 +13,14 @@ salle/assets/visitors_avant_noirs/
 salle/assets/room_splat.avant_flottants*
 salle/assets/test_rgbd.*
 salle/blender/*_avant_*.py
+
+# Internal notes and tooling (kept locally, not published)
+CLAUDE.md
+PROMPT-*.md
+PROMPT_*.md
+REPRISE*.md
+AUDIT-*.md
+PERF-*.md
+RAPPORT*.md
+vercel.json
+*.command
