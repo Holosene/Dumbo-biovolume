@@ -45,3 +45,8 @@ Les créatures viennent de plongées filmées en 4K par le ROV SuBastian du Schm
 Site statique, sans compilation : `python3 -m http.server 8000`, puis http://localhost:8000.
 
 </details>
+
+
+## License
+
+Source code: [MIT](LICENSE). Media (images, video, audio, 3D captures, fonts, texts) are not covered and remain the property of Johann Arata or of their respective authors; all rights reserved.
